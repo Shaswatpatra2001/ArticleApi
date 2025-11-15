@@ -6,31 +6,32 @@ from django.shortcuts import get_object_or_404
 from drf_yasg.utils import swagger_auto_schema
 
 from .models import Article
-from .serializers import *
+from .serializers import (
+    ArticleCreateSerializer, 
+    ArticleUpdateSerializer, 
+    ArticleListSerializer, 
+    ArticleDetailSerializer,
+    ArticleApproveSerializer,
+    ArticleRejectSerializer,
+    DashboardStatsSerializer
+)
 from .services import ArticleService
 from article_api.swagger_documentation import *
 
 class ArticleCreateView(APIView):
     @swagger_auto_schema(
-        operation_description="Create a new article",
+        operation_description="Create a new article. For Students: Auto-sets status = pending_review → triggers email to staff. For Staff: Can set status = published directly",
         request_body=article_create_schema,
-        responses={201: ArticleDetailSerializer, 400: 'Bad Request'},
-        manual_parameters=[authorization_header, business_id_param]
+        responses={201: article_create_response, 400: 'Bad Request'}
     )
     def post(self, request):
         serializer = ArticleCreateSerializer(data=request.data)
         if serializer.is_valid():
-            # Get business_id from authenticated user or request
-            business_id = getattr(request.user, 'business_id', request.GET.get('business_id', 'default_business'))
-            
-            # Check if user is staff (from token claims)
-            is_staff = getattr(request.user, 'usertype', None) == 'business'
-            
-            article_data = serializer.validated_data.copy()
-            article_data['business_id'] = business_id
+            # Determine if user is staff based on request data
+            is_staff = request.data.get('is_staff', False)
             
             article = ArticleService.create_article(
-                article_data, 
+                serializer.validated_data, 
                 is_staff=is_staff
             )
             
@@ -41,18 +42,17 @@ class ArticleCreateView(APIView):
 
 class ArticleUpdateView(APIView):
     @swagger_auto_schema(
-        operation_description="Update an existing article",
+        operation_description="Update Article (Draft/Submit for Review)",
         request_body=article_update_schema,
-        responses={200: ArticleDetailSerializer, 400: 'Bad Request', 404: 'Not Found'},
-        manual_parameters=[authorization_header, business_id_param]
+        responses={200: article_update_response, 400: 'Bad Request', 404: 'Not Found'}
     )
     def put(self, request, article_id):
         article = get_object_or_404(Article, id=article_id)
         
         serializer = ArticleUpdateSerializer(data=request.data)
         if serializer.is_valid():
-            # Check if user is staff
-            is_staff = getattr(request.user, 'usertype', None) == 'business'
+            # Determine if user is staff based on request data
+            is_staff = request.data.get('is_staff', False)
             
             updated_article = ArticleService.update_article(
                 article_id, 
@@ -68,9 +68,8 @@ class ArticleUpdateView(APIView):
 
 class ArticleDetailView(APIView):
     @swagger_auto_schema(
-        operation_description="Get a single article by ID",
-        responses={200: ArticleDetailSerializer, 404: 'Not Found'},
-        manual_parameters=[authorization_header, business_id_param]
+        operation_description="Get Single Article",
+        responses={200: article_detail_response, 404: 'Not Found'}
     )
     def get(self, request, article_id):
         article = get_object_or_404(Article, id=article_id)
@@ -79,17 +78,8 @@ class ArticleDetailView(APIView):
 
 class ArticleListView(APIView):
     @swagger_auto_schema(
-        operation_description="Get paginated list of articles with filtering",
-        responses={200: ArticleListSerializer(many=True)},
-        manual_parameters=[
-            authorization_header,
-            business_id_param,
-            openapi.Parameter('status', openapi.IN_QUERY, type=openapi.TYPE_STRING),
-            openapi.Parameter('author_id', openapi.IN_QUERY, type=openapi.TYPE_STRING),
-            openapi.Parameter('category', openapi.IN_QUERY, type=openapi.TYPE_STRING),
-            openapi.Parameter('limit', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
-            openapi.Parameter('offset', openapi.IN_QUERY, type=openapi.TYPE_INTEGER),
-        ]
+        operation_description="Get Articles (Filter by Status/Author). Query Params: ?status=pending_review (for staff dashboard), ?status=published (for public view), ?author_id=user-123 (for user dashboard), ?limit=10&offset=0 (pagination), ?category=Technology (filter by category)",
+        responses={200: article_list_response}
     )
     def get(self, request):
         # Get query parameters
@@ -98,7 +88,7 @@ class ArticleListView(APIView):
         category = request.GET.get('category')
         limit = int(request.GET.get('limit', 10))
         offset = int(request.GET.get('offset', 0))
-        business_id = getattr(request.user, 'business_id', request.GET.get('business_id', 'default_business'))
+        business_id = request.GET.get('business_id', 'default_business')
         
         filters = {
             'status': status_filter,
@@ -125,10 +115,9 @@ class ArticleListView(APIView):
 
 class ArticleApproveView(APIView):
     @swagger_auto_schema(
-        operation_description="Approve a student article (Staff only)",
+        operation_description="Approve Student Article (Staff Only)",
         request_body=approve_schema,
-        responses={200: ArticleDetailSerializer, 400: 'Bad Request', 404: 'Not Found'},
-        manual_parameters=[authorization_header, business_id_param]
+        responses={200: approve_response, 400: 'Bad Request', 404: 'Not Found'}
     )
     def patch(self, request, article_id):
         serializer = ArticleApproveSerializer(data=request.data)
@@ -141,8 +130,15 @@ class ArticleApproveView(APIView):
             )
             
             if approved_article:
-                response_serializer = ArticleDetailSerializer(approved_article)
-                return Response(response_serializer.data)
+                # Return only the specified fields for approve response
+                return Response({
+                    'id': str(approved_article.id),
+                    'status': approved_article.status,
+                    'published_at': approved_article.published_at,
+                    'approved_by': approved_article.approved_by,
+                    'approved_by_name': approved_article.approved_by_name,
+                    'updated_at': approved_article.updated_at
+                })
             
             return Response(
                 {'error': 'Article not found'}, 
@@ -153,10 +149,9 @@ class ArticleApproveView(APIView):
 
 class ArticleRejectView(APIView):
     @swagger_auto_schema(
-        operation_description="Reject a student article (Staff only)",
+        operation_description="Reject Student Article (Staff Only)",
         request_body=reject_schema,
-        responses={200: ArticleDetailSerializer, 400: 'Bad Request', 404: 'Not Found'},
-        manual_parameters=[authorization_header, business_id_param]
+        responses={200: reject_response, 400: 'Bad Request', 404: 'Not Found'}
     )
     def patch(self, request, article_id):
         serializer = ArticleRejectSerializer(data=request.data)
@@ -169,8 +164,16 @@ class ArticleRejectView(APIView):
             )
             
             if rejected_article:
-                response_serializer = ArticleDetailSerializer(rejected_article)
-                return Response(response_serializer.data)
+                # Return only the specified fields for reject response
+                return Response({
+                    'id': str(rejected_article.id),
+                    'status': rejected_article.status,
+                    'rejection_reason': rejected_article.rejection_reason,
+                    'rejected_at': rejected_article.rejected_at,
+                    'rejected_by': rejected_article.rejected_by,
+                    'rejected_by_name': rejected_article.rejected_by_name,
+                    'updated_at': rejected_article.updated_at
+                })
             
             return Response(
                 {'error': 'Article not found'}, 
@@ -181,12 +184,11 @@ class ArticleRejectView(APIView):
 
 class DashboardStatsView(APIView):
     @swagger_auto_schema(
-        operation_description="Get dashboard statistics (Staff only)",
-        responses={200: DashboardStatsSerializer},
-        manual_parameters=[authorization_header, business_id_param]
+        operation_description="Get Dashboard Stats (Staff Only)",
+        responses={200: dashboard_stats_response}
     )
     def get(self, request):
-        business_id = getattr(request.user, 'business_id', request.GET.get('business_id', 'default_business'))
+        business_id = request.GET.get('business_id', 'default_business')
         stats = ArticleService.get_dashboard_stats(business_id)
         
         serializer = DashboardStatsSerializer(stats)

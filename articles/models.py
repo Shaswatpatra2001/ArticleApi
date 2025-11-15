@@ -28,7 +28,7 @@ class Article(models.Model):
     author_name = models.CharField(max_length=200)
     author_id = models.CharField(max_length=100)
     
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending_review')
     submitted_at = models.DateTimeField(null=True, blank=True)
     approved_by = models.CharField(max_length=100, blank=True, null=True)
     approved_by_name = models.CharField(max_length=200, blank=True, null=True)
