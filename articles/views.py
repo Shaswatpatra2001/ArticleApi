@@ -20,20 +20,14 @@ from article_api.swagger_documentation import *
 
 class ArticleCreateView(APIView):
     @swagger_auto_schema(
-        operation_description="Create a new article. For Students: Auto-sets status = pending_review → triggers email to staff. For Staff: Can set status = published directly",
+        operation_description="Create a new article",
         request_body=article_create_schema,
         responses={201: article_create_response, 400: 'Bad Request'}
     )
     def post(self, request):
         serializer = ArticleCreateSerializer(data=request.data)
         if serializer.is_valid():
-            # Determine if user is staff based on request data
-            is_staff = request.data.get('is_staff', False)
-            
-            article = ArticleService.create_article(
-                serializer.validated_data, 
-                is_staff=is_staff
-            )
+            article = ArticleService.create_article(serializer.validated_data)
             
             response_serializer = ArticleDetailSerializer(article)
             return Response(response_serializer.data, status=status.HTTP_201_CREATED)
@@ -42,7 +36,7 @@ class ArticleCreateView(APIView):
 
 class ArticleUpdateView(APIView):
     @swagger_auto_schema(
-        operation_description="Update Article (Draft/Submit for Review)",
+        operation_description="Update Article",
         request_body=article_update_schema,
         responses={200: article_update_response, 400: 'Bad Request', 404: 'Not Found'}
     )
@@ -51,13 +45,9 @@ class ArticleUpdateView(APIView):
         
         serializer = ArticleUpdateSerializer(data=request.data)
         if serializer.is_valid():
-            # Determine if user is staff based on request data
-            is_staff = request.data.get('is_staff', False)
-            
             updated_article = ArticleService.update_article(
                 article_id, 
-                serializer.validated_data, 
-                is_staff=is_staff
+                serializer.validated_data
             )
             
             if updated_article:
@@ -78,7 +68,7 @@ class ArticleDetailView(APIView):
 
 class ArticleListView(APIView):
     @swagger_auto_schema(
-        operation_description="Get Articles (Filter by Status/Author). Query Params: ?status=pending_review (for staff dashboard), ?status=published (for public view), ?author_id=user-123 (for user dashboard), ?limit=10&offset=0 (pagination), ?category=Technology (filter by category)",
+        operation_description="Get Articles (Filter by Status/Author)",
         responses={200: article_list_response}
     )
     def get(self, request):
@@ -115,7 +105,7 @@ class ArticleListView(APIView):
 
 class ArticleApproveView(APIView):
     @swagger_auto_schema(
-        operation_description="Approve Student Article (Staff Only)",
+        operation_description="Approve Article",
         request_body=approve_schema,
         responses={200: approve_response, 400: 'Bad Request', 404: 'Not Found'}
     )
@@ -130,7 +120,6 @@ class ArticleApproveView(APIView):
             )
             
             if approved_article:
-                # Return only the specified fields for approve response
                 return Response({
                     'id': str(approved_article.id),
                     'status': approved_article.status,
@@ -149,7 +138,7 @@ class ArticleApproveView(APIView):
 
 class ArticleRejectView(APIView):
     @swagger_auto_schema(
-        operation_description="Reject Student Article (Staff Only)",
+        operation_description="Reject Article",
         request_body=reject_schema,
         responses={200: reject_response, 400: 'Bad Request', 404: 'Not Found'}
     )
@@ -164,7 +153,6 @@ class ArticleRejectView(APIView):
             )
             
             if rejected_article:
-                # Return only the specified fields for reject response
                 return Response({
                     'id': str(rejected_article.id),
                     'status': rejected_article.status,
@@ -184,7 +172,7 @@ class ArticleRejectView(APIView):
 
 class DashboardStatsView(APIView):
     @swagger_auto_schema(
-        operation_description="Get Dashboard Stats (Staff Only)",
+        operation_description="Get Dashboard Stats",
         responses={200: dashboard_stats_response}
     )
     def get(self, request):
