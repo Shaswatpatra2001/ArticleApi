@@ -6,29 +6,23 @@ from .models import Article
 class ArticleService:
     
     @staticmethod
-    def create_article(data, is_staff=False):
-        """Create a new article with automatic status handling"""
+    def create_article(data):
+        """Create a new article"""
         article_data = data.copy()
         
-        # Auto-set status for students
-        if not is_staff and 'status' not in article_data:
-            article_data['status'] = 'pending_review'
+        # Set submitted_at if status is pending_review (default)
+        if article_data.get('status') == 'pending_review':
             article_data['submitted_at'] = timezone.now()
         
-        # Validate staff can set published status
-        if is_staff and article_data.get('status') == 'published':
+        # Set published_at if status is published
+        if article_data.get('status') == 'published':
             article_data['published_at'] = timezone.now()
-        
-        article = Article.objects.create(**article_data)
-        
-        # TODO: Trigger email notification for staff when student submits for review
-        if article.status == 'pending_review' and not is_staff:
-            ArticleService._notify_staff_for_review(article)
             
+        article = Article.objects.create(**article_data)
         return article
     
     @staticmethod
-    def update_article(article_id, data, is_staff=False):
+    def update_article(article_id, data):
         """Update an existing article"""
         try:
             article = Article.objects.get(id=article_id)
@@ -36,12 +30,15 @@ class ArticleService:
             # Handle status transitions
             if 'status' in data:
                 new_status = data['status']
+                
                 if new_status == 'pending_review' and article.status != 'pending_review':
                     data['submitted_at'] = timezone.now()
-                    # TODO: Notify staff for review
                 
-                if new_status == 'published' and is_staff:
+                if new_status == 'published' and article.status != 'published':
                     data['published_at'] = timezone.now()
+                    
+                if new_status == 'rejected' and article.status != 'rejected':
+                    data['rejected_at'] = timezone.now()
             
             for field, value in data.items():
                 setattr(article, field, value)
@@ -54,7 +51,7 @@ class ArticleService:
     
     @staticmethod
     def approve_article(article_id, approved_by, approved_by_name, notes=None):
-        """Approve a student article (staff only)"""
+        """Approve an article"""
         try:
             article = Article.objects.get(id=article_id)
             
@@ -64,7 +61,6 @@ class ArticleService:
             article.published_at = timezone.now()
             article.save()
             
-            # TODO: Send notification to student about approval
             return article
             
         except Article.DoesNotExist:
@@ -72,7 +68,7 @@ class ArticleService:
     
     @staticmethod
     def reject_article(article_id, rejected_by, rejected_by_name, rejection_reason):
-        """Reject a student article (staff only)"""
+        """Reject an article"""
         try:
             article = Article.objects.get(id=article_id)
             
@@ -83,7 +79,6 @@ class ArticleService:
             article.rejected_at = timezone.now()
             article.save()
             
-            # TODO: Send notification to student about rejection
             return article
             
         except Article.DoesNotExist:
@@ -113,7 +108,7 @@ class ArticleService:
     
     @staticmethod
     def get_dashboard_stats(business_id='default_business'):
-        """Get dashboard statistics for staff"""
+        """Get dashboard statistics"""
         today = timezone.now().date()
         
         # Basic counts
@@ -151,10 +146,3 @@ class ArticleService:
             'today_submissions': today_submissions,
             'recent_articles': recent_articles
         }
-    
-    @staticmethod
-    def _notify_staff_for_review(article):
-        """Placeholder for staff notification email"""
-        # TODO: Implement email notification to staff
-        print(f"Notification: Article '{article.title}' submitted for review by {article.author_name}")
-        pass

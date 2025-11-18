@@ -5,7 +5,7 @@ class ArticleCreateSerializer(serializers.ModelSerializer):
     status = serializers.ChoiceField(
         choices=['draft', 'pending_review', 'published'], 
         required=False,
-        help_text="Auto-set for student, can be 'published' for staff"
+        default='pending_review'
     )
     
     class Meta:
@@ -14,14 +14,13 @@ class ArticleCreateSerializer(serializers.ModelSerializer):
             'title', 'subtitle', 'content', 'cover_image_url', 
             'category', 'author_name', 'author_id', 'status'
         ]
-    
-    def to_representation(self, instance):
-        """Override to show pending_review as default in Swagger"""
-        representation = super().to_representation(instance)
-        # This doesn't affect the actual data, just Swagger display
-        return representation
 
 class ArticleUpdateSerializer(serializers.ModelSerializer):
+    status = serializers.ChoiceField(
+        choices=['draft', 'pending_review', 'published', 'rejected'],
+        required=False
+    )
+    
     class Meta:
         model = Article
         fields = [

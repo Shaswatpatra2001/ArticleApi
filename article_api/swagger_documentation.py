@@ -24,16 +24,15 @@ article_create_schema = openapi.Schema(
         'cover_image_url': openapi.Schema(type=openapi.TYPE_STRING, example="https://example.com/image.jpg"),
         'category': openapi.Schema(
             type=openapi.TYPE_STRING, 
-            enum=['Technology', 'Science', 'Business', 'Health', 'Education', 'Other'],
-            example="Technology"
+            enum=['Career Growth', 'Corporate Insights', 'Loyalty Management', 'Skill Building'],
+            example="Career Growth"
         ),
         'author_name': openapi.Schema(type=openapi.TYPE_STRING, example="John Doe"),
         'author_id': openapi.Schema(type=openapi.TYPE_STRING, example="user-123"),
         'status': openapi.Schema(
             type=openapi.TYPE_STRING, 
             enum=['draft', 'pending_review', 'published'],
-            example="pending_review",
-            description="Auto-set for student, can be 'published' for staff"
+            example="pending_review"
         ),
     },
     example={
@@ -41,7 +40,7 @@ article_create_schema = openapi.Schema(
         "subtitle": "Optional subtitle",
         "content": "<p>HTML content</p>",
         "cover_image_url": "https://example.com/image.jpg",
-        "category": "Technology",
+        "category": "Career Growth",
         "author_name": "John Doe",
         "author_id": "user-123",
         "status": "pending_review"
@@ -55,13 +54,12 @@ article_update_schema = openapi.Schema(
         'subtitle': openapi.Schema(type=openapi.TYPE_STRING, example="Updated subtitle"),
         'content': openapi.Schema(type=openapi.TYPE_STRING, example="<p>Updated HTML content</p>"),
         'cover_image_url': openapi.Schema(type=openapi.TYPE_STRING, example="https://example.com/new-image.jpg"),
-        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Science"),
+        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Corporate Insights"),
         'author_name': openapi.Schema(type=openapi.TYPE_STRING, example="John Doe"),
         'status': openapi.Schema(
             type=openapi.TYPE_STRING, 
-            enum=['draft', 'pending_review', 'published'],
-            example="pending_review",
-            description="or 'published' for staff"
+            enum=['draft', 'pending_review', 'published', 'rejected'],
+            example="pending_review"
         ),
     },
     example={
@@ -69,13 +67,13 @@ article_update_schema = openapi.Schema(
         "subtitle": "Updated subtitle",
         "content": "<p>Updated HTML content</p>",
         "cover_image_url": "https://example.com/new-image.jpg",
-        "category": "Science",
+        "category": "Corporate Insights",
         "author_name": "John Doe",
         "status": "pending_review"
     }
 )
 
-# Response schemas with EXACT examples
+# Response schemas with EXACT examples - ALL show pending_review as default
 article_create_response = openapi.Schema(
     type=openapi.TYPE_OBJECT,
     properties={
@@ -84,7 +82,7 @@ article_create_response = openapi.Schema(
         'subtitle': openapi.Schema(type=openapi.TYPE_STRING, example="Optional subtitle"),
         'content': openapi.Schema(type=openapi.TYPE_STRING, example="<p>HTML content</p>"),
         'cover_image_url': openapi.Schema(type=openapi.TYPE_STRING, example="https://example.com/image.jpg"),
-        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Technology"),
+        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Career Growth"),
         'author_name': openapi.Schema(type=openapi.TYPE_STRING, example="John Doe"),
         'author_id': openapi.Schema(type=openapi.TYPE_STRING, example="user-123"),
         'status': openapi.Schema(type=openapi.TYPE_STRING, example="pending_review"),
@@ -97,7 +95,7 @@ article_create_response = openapi.Schema(
         "subtitle": "Optional subtitle",
         "content": "<p>HTML content</p>",
         "cover_image_url": "https://example.com/image.jpg",
-        "category": "Technology",
+        "category": "Career Growth",
         "author_name": "John Doe",
         "author_id": "user-123",
         "status": "pending_review",
@@ -114,7 +112,7 @@ article_update_response = openapi.Schema(
         'subtitle': openapi.Schema(type=openapi.TYPE_STRING, example="Updated subtitle"),
         'content': openapi.Schema(type=openapi.TYPE_STRING, example="<p>Updated HTML content</p>"),
         'cover_image_url': openapi.Schema(type=openapi.TYPE_STRING, example="https://example.com/new-image.jpg"),
-        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Science"),
+        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Corporate Insights"),
         'author_name': openapi.Schema(type=openapi.TYPE_STRING, example="John Doe"),
         'author_id': openapi.Schema(type=openapi.TYPE_STRING, example="user-123"),
         'status': openapi.Schema(type=openapi.TYPE_STRING, example="pending_review"),
@@ -126,7 +124,7 @@ article_update_response = openapi.Schema(
         "subtitle": "Updated subtitle",
         "content": "<p>Updated HTML content</p>",
         "cover_image_url": "https://example.com/new-image.jpg",
-        "category": "Science",
+        "category": "Corporate Insights",
         "author_name": "John Doe",
         "author_id": "user-123",
         "status": "pending_review",
@@ -142,7 +140,7 @@ article_detail_response = openapi.Schema(
         'subtitle': openapi.Schema(type=openapi.TYPE_STRING, example="Optional subtitle"),
         'content': openapi.Schema(type=openapi.TYPE_STRING, example="<p>HTML content</p>"),
         'cover_image_url': openapi.Schema(type=openapi.TYPE_STRING, example="https://example.com/image.jpg"),
-        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Technology"),
+        'category': openapi.Schema(type=openapi.TYPE_STRING, example="Career Growth"),
         'author_name': openapi.Schema(type=openapi.TYPE_STRING, example="John Doe"),
         'author_id': openapi.Schema(type=openapi.TYPE_STRING, example="user-123"),
         'status': openapi.Schema(type=openapi.TYPE_STRING, example="pending_review"),
@@ -159,7 +157,7 @@ article_detail_response = openapi.Schema(
         "subtitle": "Optional subtitle",
         "content": "<p>HTML content</p>",
         "cover_image_url": "https://example.com/image.jpg",
-        "category": "Technology",
+        "category": "Career Growth",
         "author_name": "John Doe",
         "author_id": "user-123",
         "status": "pending_review",
@@ -184,7 +182,7 @@ article_list_response = openapi.Schema(
                     'title': openapi.Schema(type=openapi.TYPE_STRING, example="Article Title"),
                     'subtitle': openapi.Schema(type=openapi.TYPE_STRING, example="Optional subtitle"),
                     'cover_image_url': openapi.Schema(type=openapi.TYPE_STRING, example="https://example.com/image.jpg"),
-                    'category': openapi.Schema(type=openapi.TYPE_STRING, example="Technology"),
+                    'category': openapi.Schema(type=openapi.TYPE_STRING, example="Career Growth"),
                     'author_name': openapi.Schema(type=openapi.TYPE_STRING, example="John Doe"),
                     'author_id': openapi.Schema(type=openapi.TYPE_STRING, example="user-123"),
                     'status': openapi.Schema(type=openapi.TYPE_STRING, example="pending_review"),
@@ -204,7 +202,7 @@ article_list_response = openapi.Schema(
                 "title": "Article Title",
                 "subtitle": "Optional subtitle",
                 "cover_image_url": "https://example.com/image.jpg",
-                "category": "Technology",
+                "category": "Career Growth",
                 "author_name": "John Doe",
                 "author_id": "user-123",
                 "status": "pending_review",

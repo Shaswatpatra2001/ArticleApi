@@ -10,12 +10,10 @@ class Article(models.Model):
     ]
     
     CATEGORY_CHOICES = [
-        ('Technology', 'Technology'),
-        ('Science', 'Science'),
-        ('Business', 'Business'),
-        ('Health', 'Health'),
-        ('Education', 'Education'),
-        ('Other', 'Other'),
+        ('Career Growth', 'Career Growth'),
+        ('Corporate Insights', 'Corporate Insights'),
+        ('Loyalty Management', 'Loyalty Management'),
+        ('Skill Building', 'Skill Building'),
     ]
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -24,7 +22,7 @@ class Article(models.Model):
     subtitle = models.CharField(max_length=500, blank=True, null=True)
     content = models.TextField()
     cover_image_url = models.URLField(blank=True, null=True)
-    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='Other')
+    category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='Career Growth')
     author_name = models.CharField(max_length=200)
     author_id = models.CharField(max_length=100)
     
